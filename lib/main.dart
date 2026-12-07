@@ -45,7 +45,7 @@ class TailorOrder {
   String sleeve;
   String neck;
   String notes;
-  List<List>> sketchStrokes;
+  String sketchData;
 
   TailorOrder({
     required this.id,
@@ -65,8 +65,8 @@ class TailorOrder {
     this.sleeve = '',
     this.neck = '',
     this.notes = '',
-    List<List>>? sketchStrokes,
-  }) : sketchStrokes = sketchStrokes ?? [];
+    this.sketchData = '[]',
+  });
 
   double get remainingAmount => totalPrice - paidAmount;
 
@@ -88,23 +88,10 @@ class TailorOrder {
         'sleeve': sleeve,
         'neck': neck,
         'notes': notes,
-        'sketchStrokes': sketchStrokes,
+        'sketchData': sketchData,
       };
 
   factory TailorOrder.fromJson(Map<String, dynamic> json) {
-    List<List>> parsedStrokes = [];
-    if (json['sketchStrokes'] != null) {
-      for (var stroke in (json['sketchStrokes'] as List)) {
-        List> pts = [];
-        for (var pt in (stroke as List)) {
-          pts.add({
-            'x': (pt['x'] ?? 0).toDouble(),
-            'y': (pt['y'] ?? 0).toDouble(),
-          });
-        }
-        parsedStrokes.add(pts);
-      }
-    }
     return TailorOrder(
       id: json['id'] ?? '',
       customerName: json['customerName'] ?? '',
@@ -123,7 +110,7 @@ class TailorOrder {
       sleeve: json['sleeve'] ?? '',
       neck: json['neck'] ?? '',
       notes: json['notes'] ?? '',
-      sketchStrokes: parsedStrokes,
+      sketchData: json['sketchData'] ?? '[]',
     );
   }
 }
@@ -315,7 +302,7 @@ class PatternBlueprintPainter extends CustomPainter {
 }
 
 class FreeSketchPainter extends CustomPainter {
-  final List<List>> strokes;
+  final List strokes;
   FreeSketchPainter(this.strokes);
 
   @override
@@ -339,12 +326,16 @@ class FreeSketchPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     for (var stroke in strokes) {
-      for (int i = 0; i < stroke.length - 1; i++) {
-        canvas.drawLine(
-          Offset(stroke[i]['x']!, stroke[i]['y']!),
-          Offset(stroke[i + 1]['x']!, stroke[i + 1]['y']!),
-          pen,
-        );
+      if (stroke is List) {
+        for (int i = 0; i < stroke.length - 1; i++) {
+          final p1 = stroke[i];
+          final p2 = stroke[i + 1];
+          canvas.drawLine(
+            Offset((p1['x'] as num).toDouble(), (p1['y'] as num).toDouble()),
+            Offset((p2['x'] as num).toDouble(), (p2['y'] as num).toDouble()),
+            pen,
+          );
+        }
       }
     }
   }
@@ -361,11 +352,11 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<TailorOrder> orders = [];
+  List orders = [];
   String searchQuery = '';
   String filterStatus = 'الكل';
 
-  final List<String> statusList = [
+  final List statusList = [
     'قيد القص',
     'قيد الخياطة',
     'جاهز للتسليم',
@@ -426,9 +417,9 @@ class _HomeScreenState extends State<HomeScreen> {
           textDirection: TextDirection.rtl,
           child: BlueprintDetailScreen(
             order: order,
-            onSaveSketch: (newStrokes) {
+            onSaveSketch: (newData) {
               setState(() {
-                order.sketchStrokes = newStrokes;
+                order.sketchData = newData;
               });
               _saveData();
             },
@@ -762,7 +753,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     double totalRemaining = orders
         .where((o) => o.status != 'تم التسليم')
-        .fold(0, (s, o) => s + o.remainingAmount);
+        .fold(0.0, (s, o) => s + o.remainingAmount);
 
     int activeCount = orders.where((o) => o.status != 'تم التسليم').length;
 
@@ -838,7 +829,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: const EdgeInsets.all(10),
                     itemCount: filtered.length,
                     itemBuilder: (ctx, i) {
-                      final o = filtered[i];
+                      final TailorOrder o = filtered[i];
                       return Card(
                         elevation: 2,
                         margin: const EdgeInsets.only(bottom: 10),
@@ -976,7 +967,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
 class BlueprintDetailScreen extends StatefulWidget {
   final TailorOrder order;
-  final Function(List<List>>) onSaveSketch;
+  final Function(String) onSaveSketch;
 
   const BlueprintDetailScreen({
     super.key,
@@ -989,15 +980,17 @@ class BlueprintDetailScreen extends StatefulWidget {
 }
 
 class _BlueprintDetailScreenState extends State<BlueprintDetailScreen> {
-  late List<List>> strokes;
-  List> currentStroke = [];
+  List strokes = [];
+  List currentStroke = [];
 
   @override
   void initState() {
     super.initState();
-    strokes = widget.order.sketchStrokes
-        .map((s) => s.map((p) => Map<String, double>.from(p)).toList())
-        .toList();
+    try {
+      strokes = jsonDecode(widget.order.sketchData);
+    } catch (_) {
+      strokes = [];
+    }
   }
 
   @override
@@ -1101,7 +1094,7 @@ class _BlueprintDetailScreenState extends State<BlueprintDetailScreen> {
             icon: const Icon(Icons.save),
             label: const Text('حفظ الرسم الهندسي وسكتش الموديل', style: TextStyle(fontSize: 16)),
             onPressed: () {
-              widget.onSaveSketch(strokes);
+              widget.onSaveSketch(jsonEncode(strokes));
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('تم حفظ الرسم مع الطلب بنجاح')),
               );
