@@ -198,7 +198,7 @@ class PatternBlueprintPainter extends CustomPainter {
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bgPaint);
 
     final gridPaint = Paint()
-      ..color = Colors.blueGrey.withValues(alpha: 0.15)
+      ..color = const Color(0x26607D8B)
       ..strokeWidth = 0.8;
     for (double x = 0; x < size.width; x += 18) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
@@ -218,7 +218,7 @@ class PatternBlueprintPainter extends CustomPainter {
       ..strokeWidth = 2.4;
 
     final fillPaint = Paint()
-      ..color = const Color(0xFF6A1B4D).withValues(alpha: 0.08)
+      ..color = const Color(0x146A1B4D)
       ..style = PaintingStyle.fill;
 
     final path = Path();
@@ -244,7 +244,7 @@ class PatternBlueprintPainter extends CustomPainter {
     canvas.drawPath(path, bodyPaint);
 
     final centerLinePaint = Paint()
-      ..color = Colors.grey.shade500
+      ..color = Colors.grey
       ..strokeWidth = 1;
     for (double y = topY + 14; y < botY; y += 8) {
       canvas.drawLine(Offset(cx, y), Offset(cx, y + 4), centerLinePaint);
@@ -259,16 +259,16 @@ class PatternBlueprintPainter extends CustomPainter {
     );
 
     if (neck.isNotEmpty) {
-      _drawLabel(canvas, 'رقبة: $neck', Offset(cx, topY + 24), Colors.teal.shade700);
+      _drawLabel(canvas, 'رقبة: $neck', Offset(cx, topY + 24), Colors.teal);
     }
 
     final chestY = topY + h * 0.23;
-    _drawDimLine(canvas, Offset(cx - 48, chestY), Offset(cx + 48, chestY), Colors.blue.shade800);
+    _drawDimLine(canvas, Offset(cx - 48, chestY), Offset(cx + 48, chestY), Colors.blue);
     _drawLabel(
       canvas,
       'صدر: ${chest.isEmpty ? "-" : chest}',
       Offset(cx, chestY),
-      Colors.blue.shade800,
+      Colors.blue,
     );
 
     final waistY = topY + h * 0.41;
@@ -281,34 +281,34 @@ class PatternBlueprintPainter extends CustomPainter {
     );
 
     final hipsY = topY + h * 0.62;
-    _drawDimLine(canvas, Offset(cx - 56, hipsY), Offset(cx + 56, hipsY), Colors.deepOrange.shade800);
+    _drawDimLine(canvas, Offset(cx - 56, hipsY), Offset(cx + 56, hipsY), Colors.deepOrange);
     _drawLabel(
       canvas,
       'أرداف: ${hips.isEmpty ? "-" : hips}',
       Offset(cx, hipsY),
-      Colors.deepOrange.shade800,
+      Colors.deepOrange,
     );
 
     _drawDimLine(
       canvas,
       Offset(cx - 65, topY + 12),
       Offset(cx - 98, topY + h * 0.48),
-      Colors.brown.shade700,
+      Colors.brown,
     );
     _drawLabel(
       canvas,
       'كم: ${sleeve.isEmpty ? "-" : sleeve}',
       Offset(cx - 95, topY + h * 0.56),
-      Colors.brown.shade700,
+      Colors.brown,
     );
 
     final lenX = size.width - 36.0;
-    _drawDimLine(canvas, Offset(lenX, topY), Offset(lenX, botY), Colors.green.shade800);
+    _drawDimLine(canvas, Offset(lenX, topY), Offset(lenX, botY), Colors.green);
     _drawLabel(
       canvas,
       'الطول\n${length.isEmpty ? "-" : length}',
       Offset(lenX, topY + h * 0.5),
-      Colors.green.shade800,
+      Colors.green,
     );
   }
 
@@ -326,7 +326,7 @@ class FreeSketchPainter extends CustomPainter {
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bg);
 
     final grid = Paint()
-      ..color = Colors.grey.shade200
+      ..color = const Color(0xFFEEEEEE)
       ..strokeWidth = 1;
     for (double x = 0; x < size.width; x += 20) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
@@ -624,7 +624,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
-                      initialValue: currentStatus,
+                      value: currentStatus,
                       decoration: const InputDecoration(labelText: 'حالة الطلب'),
                       items: statusList
                           .map((s) => DropdownMenuItem(value: s, child: Text(s)))
@@ -858,7 +858,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: _statusColor(o.status).withValues(alpha: 0.15),
+                                      color: const Color(0x266A1B4D),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
