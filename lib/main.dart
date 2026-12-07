@@ -16,10 +16,8 @@ class AsayelApp extends StatelessWidget {
       title: 'أصايل للخياطة وتصميم الأزياء',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        primarySwatch: Colors.pink,
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF6A1B4D)),
         useMaterial3: true,
-        fontFamily: 'sans-serif',
       ),
       home: const Directionality(
         textDirection: TextDirection.rtl,
@@ -108,7 +106,7 @@ class TailorOrder {
       }
     }
     return TailorOrder(
-      id: json['id'],
+      id: json['id'] ?? '',
       customerName: json['customerName'] ?? '',
       phone: json['phone'] ?? '',
       garmentType: json['garmentType'] ?? '',
@@ -622,14 +620,19 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: Text(formatDate(deliveryDate)),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    DropdownButtonFormField<String>(
-                      value: currentStatus,
-                      decoration: const InputDecoration(labelText: 'حالة الطلب'),
-                      items: statusList
-                          .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                          .toList(),
-                      onChanged: (v) => setDialogState(() => currentStatus = v!),
+                    const SizedBox(height: 10),
+                    const Text('حالة الطلب:',
+                        style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF6A1B4D))),
+                    const SizedBox(height: 4),
+                    Wrap(
+                      spacing: 6,
+                      children: statusList.map((st) {
+                        return ChoiceChip(
+                          label: Text(st),
+                          selected: currentStatus == st,
+                          onSelected: (_) => setDialogState(() => currentStatus = st),
+                        );
+                      }).toList(),
                     ),
                     const SizedBox(height: 14),
                     const Text('الحساب والملاحظات:',
