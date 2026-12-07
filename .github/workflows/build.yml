@@ -28,6 +28,22 @@ jobs:
           python3 - << 'EOF'
           import os, zlib, struct
 
+          kts_path = "android/app/build.gradle.kts"
+          groovy_path = "android/app/build.gradle"
+
+          if os.path.exists(kts_path):
+              with open(kts_path, "r") as f:
+                  txt = f.read()
+              txt = txt.replace("minSdk = flutter.minSdkVersion", "minSdk = 21")
+              with open(kts_path, "w") as f:
+                  f.write(txt)
+          elif os.path.exists(groovy_path):
+              with open(groovy_path, "r") as f:
+                  txt = f.read()
+              txt = txt.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 21")
+              with open(groovy_path, "w") as f:
+                  f.write(txt)
+
           def make_png(size):
               bg = (106, 27, 77, 255)
               gold = (255, 213, 79, 255)
@@ -68,7 +84,7 @@ jobs:
       - name: Build APK
         run: |
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --no-tree-shake-icons
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
