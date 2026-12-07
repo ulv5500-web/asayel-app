@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 void main() {
   runApp(const AsayelApp());
@@ -134,18 +134,6 @@ String formatDate(DateTime d) {
   return '${d.year}/${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
 }
 
-String normalizePhone(String raw) {
-  String digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
-  if (digits.startsWith('00966')) {
-    digits = '966${digits.substring(5)}';
-  } else if (digits.startsWith('05')) {
-    digits = '966${digits.substring(1)}';
-  } else if (digits.startsWith('5') && digits.length == 9) {
-    digits = '966$digits';
-  }
-  return digits;
-}
-
 class PatternBlueprintPainter extends CustomPainter {
   final String shoulder;
   final String chest;
@@ -210,7 +198,7 @@ class PatternBlueprintPainter extends CustomPainter {
     canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bgPaint);
 
     final gridPaint = Paint()
-      ..color = Colors.blueGrey.withOpacity(0.15)
+      ..color = Colors.blueGrey.withValues(alpha: 0.15)
       ..strokeWidth = 0.8;
     for (double x = 0; x < size.width; x += 18) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
@@ -230,7 +218,7 @@ class PatternBlueprintPainter extends CustomPainter {
       ..strokeWidth = 2.4;
 
     final fillPaint = Paint()
-      ..color = const Color(0xFF6A1B4D).withOpacity(0.08)
+      ..color = const Color(0xFF6A1B4D).withValues(alpha: 0.08)
       ..style = PaintingStyle.fill;
 
     final path = Path();
@@ -411,15 +399,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Future<void> _sendWhatsAppReady(TailorOrder o) async {
-    final phone = normalizePhone(o.phone);
-    if (phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('رقم الجوال غير مسجل أو غير صحيح')),
-      );
-      return;
-    }
-
+  Future<void> _copyReadyMessage(TailorOrder o) async {
     final remText = o.remainingAmount > 0
         ? '\nالمبلغ المتبقي: ${o.remainingAmount.toStringAsFixed(0)} ريال.'
         : '\nتم سداد كامل المبلغ.';
@@ -429,16 +409,14 @@ class _HomeScreenState extends State<HomeScreen> {
         'نبشرك بأن طلبك (${o.garmentType}) أصبح جاهزاً للاستلام.$remText\n'
         'حياك الله في أي وقت.';
 
-    final uri = Uri.parse(
-      'https://wa.me/$phone?text=${Uri.encodeComponent(msg)}',
-    );
-
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر فتح واتساب على الجهاز')),
-        );
-      }
+    await Clipboard.setData(ClipboardData(text: msg));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('تم نسخ رسالة الجاهزية للعميل (${o.customerName}) - الصقها في واتساب'),
+          duration: const Duration(seconds: 4),
+        ),
+      );
     }
   }
 
@@ -646,7 +624,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<String>(
-                      value: currentStatus,
+                      initialValue: currentStatus,
                       decoration: const InputDecoration(labelText: 'حالة الطلب'),
                       items: statusList
                           .map((s) => DropdownMenuItem(value: s, child: Text(s)))
@@ -880,7 +858,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: _statusColor(o.status).withOpacity(0.15),
+                                      color: _statusColor(o.status).withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
@@ -949,12 +927,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                         backgroundColor: Colors.green.shade700,
                                         foregroundColor: Colors.white,
                                       ),
-                                      icon: const Icon(Icons.send, size: 16),
-                                      label: const Text('واتساب'),
+                                      icon: const Icon(Icons.copy, size: 16),
+                                      label: const Text('نسخ رسالة'),
                                       onPressed: () {
                                         setState(() => o.status = 'جاهز للتسليم');
                                         _saveData();
-                                        _sendWhatsAppReady(o);
+                                        _copyReadyMessage(o);
                                       },
                                     ),
                                   ),
